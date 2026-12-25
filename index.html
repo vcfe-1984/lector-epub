@@ -10,32 +10,32 @@
 <script src="https://cdn.jsdelivr.net/npm/epubjs@0.3.93/dist/epub.min.js"></script>
 
 <style>
+* { box-sizing: border-box; }
+
 body {
   margin: 0;
   font-family: Arial, sans-serif;
   background: #f4f1e9;
   color: #292929;
 }
+
 header {
-  padding: 12px;
   background: white;
+  padding: 12px;
   display: flex;
   gap: 8px;
-  align-items: center;
   flex-wrap: wrap;
+  align-items: center;
 }
-input, select {
+
+input {
+  flex: 1;
+  min-width: 220px;
   padding: 10px;
   border: 1px solid #ccc;
   border-radius: 5px;
 }
-input {
-  flex: 1;
-  min-width: 180px;
-}
-select {
-  max-width: 100%;
-}
+
 button {
   padding: 10px 14px;
   border: 0;
@@ -44,15 +44,37 @@ button {
   color: white;
   cursor: pointer;
 }
+
+#chapterbar {
+  background: #fff;
+  padding: 10px 12px;
+  border-top: 1px solid #ddd;
+}
+
+#toc {
+  display: block;
+  width: 100%;
+  max-width: 900px;
+  margin: auto;
+  padding: 11px;
+  font-size: 16px;
+  border: 1px solid #999;
+  border-radius: 5px;
+  background: white;
+  color: #222;
+}
+
+#status {
+  padding: 9px;
+  text-align: center;
+}
+
 #viewer {
-  height: calc(100vh - 155px);
+  height: calc(100vh - 190px);
+  min-height: 350px;
   max-width: 900px;
   margin: auto;
   background: white;
-}
-#status {
-  padding: 8px;
-  text-align: center;
 }
 </style>
 </head>
@@ -68,11 +90,13 @@ button {
   <button onclick="next()">Siguiente</button>
   <button onclick="smaller()">A−</button>
   <button onclick="larger()">A+</button>
-
-  <select id="toc" onchange="goToChapter(this.value)" disabled>
-    <option value="">Índice de capítulos</option>
-  </select>
 </header>
+
+<div id="chapterbar">
+  <select id="toc" onchange="goToChapter(this.value)">
+    <option value="">ÍNDICE DE CAPÍTULOS (abrí un libro)</option>
+  </select>
+</div>
 
 <div id="status">Pegá el enlace de un EPUB compartido en Dropbox.</div>
 <div id="viewer"></div>
@@ -98,9 +122,10 @@ function addChapters(items, prefix = "") {
 
   items.forEach(item => {
     const option = document.createElement("option");
-    option.value = item.href;
-    option.textContent = prefix + item.label;
-    toc.appendChild(option);
+    option.value = item.href || "";
+    option.textContent = prefix + (item.label || "Capítulo");
+
+    if (option.value) toc.appendChild(option);
 
     if (item.subitems && item.subitems.length) {
       addChapters(item.subitems, prefix + "   ");
@@ -124,20 +149,9 @@ async function openBook() {
     return;
   }
 
-  if (typeof window.JSZip === "undefined") {
-    status.textContent = "Error: no se pudo cargar JSZip.";
-    return;
-  }
-
-  if (typeof window.ePub === "undefined") {
-    status.textContent = "Error: no se pudo cargar EPUB.js.";
-    return;
-  }
-
   try {
     status.textContent = "Cargando libro...";
-    toc.innerHTML = '<option value="">Índice de capítulos</option>';
-    toc.disabled = true;
+    toc.innerHTML = '<option value="">Cargando índice...</option>';
 
     if (rendition) rendition.destroy();
     if (book) book.destroy();
@@ -149,12 +163,9 @@ async function openBook() {
     }
 
     const data = await response.arrayBuffer();
-
     book = window.ePub(data);
 
     await book.ready;
-
-    const navigation = await book.loaded.navigation;
 
     rendition = book.renderTo("viewer", {
       width: "100%",
@@ -163,23 +174,27 @@ async function openBook() {
     });
 
     await rendition.display();
-
     rendition.themes.fontSize(fontSize + "%");
 
-    if (navigation && navigation.toc) {
-      addChapters(navigation.toc);
-      toc.disabled = false;
-    }
+    const navigation = await book.loaded.navigation;
 
-    status.textContent = "Libro abierto";
+    toc.innerHTML = '<option value="">Elegí un capítulo...</option>';
+
+    if (navigation && navigation.toc && navigation.toc.length) {
+      addChapters(navigation.toc);
+      status.textContent = "Libro abierto. Índice cargado.";
+    } else {
+      toc.innerHTML = '<option value="">Este EPUB no contiene índice de capítulos.</option>';
+      status.textContent = "Libro abierto, pero no se encontró un índice.";
+    }
 
     const url = new URL(location.href);
     url.searchParams.set("book", link);
     history.replaceState(null, "", url);
 
   } catch (e) {
-    status.textContent =
-      "No se pudo abrir el libro: " + e.message;
+    status.textContent = "No se pudo abrir el libro: " + e.message;
+    toc.innerHTML = '<option value="">No se pudo cargar el índice.</option>';
   }
 }
 
