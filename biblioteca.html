@@ -1,0 +1,171 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi biblioteca</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f4f1e9;
+  color: #292929;
+}
+
+header {
+  background: #394b59;
+  color: white;
+  padding: 35px 20px;
+  text-align: center;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: normal;
+}
+
+header p {
+  margin-bottom: 0;
+  color: #e0e5e9;
+}
+
+main {
+  max-width: 1000px;
+  margin: 35px auto;
+  padding: 0 20px;
+}
+
+h2 {
+  font-size: 20px;
+  font-weight: normal;
+  margin-bottom: 22px;
+}
+
+.books {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 22px;
+}
+
+.book {
+  background: white;
+  border-radius: 8px;
+  padding: 24px;
+  box-shadow: 0 2px 8px #00000012;
+  text-align: center;
+  cursor: pointer;
+  transition: transform .2s, box-shadow .2s;
+}
+
+.book:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 5px 15px #00000020;
+}
+
+.cover {
+  width: 115px;
+  height: 155px;
+  margin: 0 auto 18px;
+  background: #394b59;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 15px;
+  font-family: Georgia, serif;
+  font-size: 18px;
+  box-shadow: 3px 4px 8px #00000030;
+}
+
+.book h3 {
+  font-size: 17px;
+  margin: 8px 0;
+}
+
+.book p {
+  font-size: 13px;
+  color: #777;
+}
+
+.book button {
+  background: #394b59;
+  color: white;
+  border: 0;
+  border-radius: 5px;
+  padding: 10px 20px;
+  cursor: pointer;
+  margin-top: 8px;
+}
+
+footer {
+  text-align: center;
+  padding: 25px;
+  color: #888;
+  font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>Mi biblioteca</h1>
+  <p>Biblioteca digital · Lectura online</p>
+</header>
+
+<main>
+  <h2>Libros disponibles</h2>
+  <div class="books" id="books"></div>
+</main>
+
+<footer>
+  Biblioteca digital
+</footer>
+
+<script>
+const libros = [
+  {
+    titulo: "Servidoras I",
+    autor: "2026",
+    descripcion: "Libro digital",
+    enlace: "https://www.dropbox.com/scl/fi/bbnuy68mcd6fuqg0izlxp/05-Servidoras-I-2026-06.epub?rlkey=a7kzp9n9j97v69xkv80ujlcsq&st=aawbuxnh&dl=0"
+  }
+];
+
+const contenedor = document.getElementById("books");
+
+libros.forEach(libro => {
+  const ficha = document.createElement("article");
+  ficha.className = "book";
+
+  const portada = document.createElement("div");
+  portada.className = "cover";
+  portada.textContent = libro.titulo;
+
+  const titulo = document.createElement("h3");
+  titulo.textContent = libro.titulo;
+
+  const autor = document.createElement("p");
+  autor.textContent = libro.autor;
+
+  const boton = document.createElement("button");
+  boton.textContent = "Leer libro";
+
+  boton.onclick = () => {
+    const destino = "index.html?book=" +
+      encodeURIComponent(libro.enlace);
+    window.location.href = destino;
+  };
+
+  ficha.append(portada, titulo, autor, boton);
+  contenedor.appendChild(ficha);
+});
+</script>
+
+</body>
+</html>
