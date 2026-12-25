@@ -1,0 +1,75 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi biblioteca</title>
+<script src="https://unpkg.com/epubjs/dist/epub.min.js"></script>
+<style>
+body{margin:0;font-family:Arial,sans-serif;background:#f4f1e9;color:#292929}
+header{padding:12px;background:#fff;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input{flex:1;min-width:180px;padding:10px;border:1px solid #ccc;border-radius:5px}
+button{padding:10px 14px;border:0;border-radius:5px;background:#394b59;color:white;cursor:pointer}
+#viewer{height:calc(100vh - 110px);max-width:900px;margin:auto;background:white}
+#status{padding:8px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+<input id="book" type="url" placeholder="Pegá aquí el enlace compartido de Dropbox">
+<button onclick="openBook()">Abrir libro</button>
+<button onclick="prev()">Anterior</button>
+<button onclick="next()">Siguiente</button>
+<button onclick="smaller()">A−</button>
+<button onclick="larger()">A+</button>
+</header>
+<div id="status">Pegá el enlace de un EPUB compartido en Dropbox.</div>
+<div id="viewer"></div>
+
+<script>
+let book, rendition, fontSize=100;
+
+function dropboxDirect(link){
+  const u=new URL(link);
+  if(u.hostname==="www.dropbox.com") {
+    u.hostname="dl.dropboxusercontent.com";
+  }
+  u.searchParams.set("dl","1");
+  return u.href;
+}
+
+async function openBook(){
+  const link=document.getElementById("book").value.trim();
+  if(!link){alert("Pegá el enlace de Dropbox.");return;}
+  try{
+    document.getElementById("status").textContent="Cargando libro...";
+    if(rendition) rendition.destroy();
+    if(book) book.destroy();
+    const response=await fetch(dropboxDirect(link));
+    if(!response.ok) throw new Error("No se pudo descargar el EPUB.");
+    const data=await response.arrayBuffer();
+    book=ePub(data);
+    rendition=book.renderTo("viewer",{width:"100%",height:"100%",spread:"none"});
+    await rendition.display();
+    document.getElementById("status").textContent="Libro abierto";
+    const url=new URL(location.href);
+    url.searchParams.set("book",link);
+    history.replaceState(null,"",url);
+  }catch(e){
+    document.getElementById("status").textContent="No se pudo abrir el libro: "+e.message;
+  }
+}
+function next(){if(rendition)rendition.next();}
+function prev(){if(rendition)rendition.prev();}
+function larger(){fontSize+=10;if(rendition)rendition.themes.fontSize(fontSize+"%");}
+function smaller(){fontSize=Math.max(60,fontSize-10);if(rendition)rendition.themes.fontSize(fontSize+"%");}
+
+const initial=new URLSearchParams(location.search).get("book");
+if(initial){
+  document.getElementById("book").value=initial;
+  openBook();
+}
+</script>
+</body>
+</html>
