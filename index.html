@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mi biblioteca</title>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="https://unpkg.com/epubjs/dist/epub.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/epubjs@0.3.93/dist/epub.min.js"></script>
 
 <style>
 body {
@@ -86,15 +86,25 @@ function dropboxDirect(link) {
 
 async function openBook() {
   const link = document.getElementById("book").value.trim();
+  const status = document.getElementById("status");
 
   if (!link) {
     alert("Pegá el enlace de Dropbox.");
     return;
   }
 
+  if (typeof window.JSZip === "undefined") {
+    status.textContent = "Error: no se pudo cargar JSZip.";
+    return;
+  }
+
+  if (typeof window.ePub === "undefined") {
+    status.textContent = "Error: no se pudo cargar EPUB.js.";
+    return;
+  }
+
   try {
-    document.getElementById("status").textContent =
-      "Cargando libro...";
+    status.textContent = "Cargando libro...";
 
     if (rendition) rendition.destroy();
     if (book) book.destroy();
@@ -107,7 +117,7 @@ async function openBook() {
 
     const data = await response.arrayBuffer();
 
-    book = ePub(data);
+    book = window.ePub(data);
 
     rendition = book.renderTo("viewer", {
       width: "100%",
@@ -119,15 +129,14 @@ async function openBook() {
 
     rendition.themes.fontSize(fontSize + "%");
 
-    document.getElementById("status").textContent =
-      "Libro abierto";
+    status.textContent = "Libro abierto";
 
     const url = new URL(location.href);
     url.searchParams.set("book", link);
     history.replaceState(null, "", url);
 
   } catch (e) {
-    document.getElementById("status").textContent =
+    status.textContent =
       "No se pudo abrir el libro: " + e.message;
   }
 }
